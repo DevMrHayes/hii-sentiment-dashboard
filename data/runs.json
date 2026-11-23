@@ -1,5 +1,31 @@
 [
   {
+    "runId": "run_20261123_172238",
+    "startedAt": "2026-11-23T17:22:38Z",
+    "completedAt": "2026-11-23T17:25:31Z",
+    "audiences": [
+      "executive",
+      "congress",
+      "navy",
+      "public"
+    ],
+    "status": "completed",
+    "mode": "deep_research",
+    "discoveredCount": 5,
+    "pendingFile": "data/pending/pending_seed.json",
+    "costUsd": 0.039806,
+    "log": [
+      "[Tier B: Grounded Hydrogen + Argon Scrub] Started run run_20261123_172238 for audiences: executive, congress, navy, public",
+      "Tier B Budget Guard: $0.2130 / $5.00 used (4.3%) | Freshness window: 2026-11-12 -> 2026-11-23 | Collectors: gemini-4-hydrogen (Google Search Grounding) -> Verifier: gemini-4-argon",
+      "Official Feed Pre-Indexer ($0): 3 HII Sitemap releases, 0 SEC EDGAR filings, 0 Federal Register docs since 2026-11-12.",
+      "Dispatching 4 parallel Grounded Collectors (gemini-4-hydrogen + Google Search)...",
+      "Invoking Tier B Verifier & Rubric Extractor (gemini-4-argon) at temperature=0.0...",
+      "Tier B Online Scrub completed: 4 Hydrogen Grounded Collectors + 1 gemini-4-argon Verifier extracted 6 verified events (actual Vertex cost: $0.03981)",
+      "Skipped duplicate/near-duplicate 'HII Awarded Contract for Production of Additional U.S. ...' (matched evt_eed1c88e56db5d78 on 2026-10-15)",
+      "Staged 5 new unique candidate events into Pending Quarantine Queue (Tier B Month-to-Date Spend: $0.2528 / $5.00)."
+    ]
+  },
+  {
     "runId": "run_20261116_214416",
     "startedAt": "2026-11-16T21:44:16Z",
     "completedAt": "2026-11-16T21:44:16Z",

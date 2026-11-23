@@ -194,20 +194,51 @@ interface DashboardContextValue {
   resolveSanityCheck: (id: string, findings: string) => void;
 }
 
-const CURRENT_LEDGER_SEED_VERSION = 'v11_direct_source_links';
+const CURRENT_LEDGER_SEED_VERSION = 'v12_live_hydrogen_argon';
 const SEED_VERSION_KEY = 'hii_sentiment_seed_version';
-const STORAGE_KEY = 'hii_sentiment_ledger_state_v11';
+const STORAGE_KEY = 'hii_sentiment_ledger_state_v12';
 
 const DashboardContext = createContext<DashboardContextValue | null>(null);
 
 export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   let userRole: 'admin' | 'viewer' | 'pending' | 'denied' = 'admin';
+  let currentUser: { getIdToken: () => Promise<string> } | null = null;
   try {
     const authCtx = useAuth();
     if (authCtx?.userRole) userRole = authCtx.userRole;
+    if (authCtx?.currentUser) currentUser = authCtx.currentUser;
   } catch {
     // running in test or without AuthProvider
   }
+
+  const getAuthHeaders = useCallback(async (): Promise<Record<string, string>> => {
+    const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+    if (currentUser) {
+      try {
+        const tok = await currentUser.getIdToken();
+        if (tok) headers.Authorization = `Bearer ${tok}`;
+      } catch {
+        // ignore
+      }
+    }
+    return headers;
+  }, [currentUser]);
+
+  const syncRemoteState = useCallback(
+    async (nextState: LedgerState) => {
+      try {
+        const headers = await getAuthHeaders();
+        await fetch('/api/state/sync', {
+          method: 'POST',
+          headers,
+          body: JSON.stringify({ state: nextState }),
+        });
+      } catch {
+        // best-effort Firestore sync
+      }
+    },
+    [getAuthHeaders],
+  );
 
   const [state, setState] = useState<LedgerState>(() => {
     try {
@@ -233,6 +264,7 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       localStorage.removeItem('hii_sentiment_ledger_state_v8');
       localStorage.removeItem('hii_sentiment_ledger_state_v9');
       localStorage.removeItem('hii_sentiment_ledger_state_v10');
+      localStorage.removeItem('hii_sentiment_ledger_state_v11');
       localStorage.setItem(SEED_VERSION_KEY, CURRENT_LEDGER_SEED_VERSION);
     } catch {
       // ignore
@@ -363,28 +395,29 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     });
   }, []);
 
-  // Hydrate from local/Cloud Run API if reachable
+  // Hydrate from local/Cloud Run API when signed in or local dev server is reachable
   useEffect(() => {
     let cancelled = false;
-    fetch('/api/state')
-      .then((r) =>
-        r.ok && r.headers.get('content-type')?.includes('application/json') ? r.json() : null,
-      )
-      .then((data) => {
+    (async () => {
+      try {
+        const headers = await getAuthHeaders();
+        const r = await fetch('/api/state', { headers });
+        if (!r.ok || !r.headers.get('content-type')?.includes('application/json')) return;
+        const data = await r.json();
         if (!cancelled && data?.state?.events) {
           setState(data.state);
           if (typeof data.budget?.totalSpendUsd === 'number') {
             setSpendUsd(data.budget.totalSpendUsd);
           }
         }
-      })
-      .catch(() => {
-        // Static CDN hosting fallback
-      });
+      } catch {
+        // Local offline fallback
+      }
+    })();
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [getAuthHeaders]);
 
   useEffect(() => {
     try {
@@ -610,10 +643,11 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       }
       const { state: next, revisions } = engineApprovePending(state, pendingId, new Date().toISOString(), overrides);
       setState(next);
+      void syncRemoteState(next);
       if (revisions.length) setRecentRevisionsBanner(revisions);
       return revisions;
     },
-    [state, userRole],
+    [state, userRole, syncRemoteState],
   );
 
   const rejectPending = useCallback(async (pendingId: string) => {
@@ -632,8 +666,10 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     } catch {
       // fallback
     }
-    setState((prev) => engineRejectPending(prev, pendingId));
-  }, [userRole]);
+    const next = engineRejectPending(state, pendingId);
+    setState(next);
+    void syncRemoteState(next);
+  }, [state, userRole, syncRemoteState]);
 
   const triggerResearchRun = useCallback(
     async (audiences: AudienceId[], mode = 'auto', isMondayScheduledSweep = false) => {
@@ -698,29 +734,80 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         ),
       );
 
-      // Try backend endpoint first if local middleware / Cloud Run API exists
+      // Try live Cloud Run / local Vite backend endpoint
       const endpoint = isMondayScheduledSweep ? '/api/cron/monday-sweep' : '/api/research/run';
+      const progressTimer = setInterval(() => {
+        setResearchProgressPct((prev) => (prev < 82 ? Math.min(82, prev + 7) : prev));
+      }, 2200);
+      pushLog('Dispatching 4 parallel Gemini 4 Hydrogen Grounded Collectors + official HII/SEC/FedRegister feeds…');
+
       try {
+        const headers = await getAuthHeaders();
         const res = await fetch(endpoint, {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+          headers,
           body: JSON.stringify({ audiences, mode }),
         });
-        if (res.ok && res.headers.get('content-type')?.includes('application/json')) {
+        clearInterval(progressTimer);
+        const contentType = res.headers.get('content-type') || '';
+        if (res.ok && contentType.includes('application/json')) {
           const data = await res.json();
-          setResearchProgressPct(75);
-          pushLog('Synchronized findings from backend Tier B Vertex AI orchestrator.');
-          await stepDelay(500);
-          setAgentStages((prev) => prev.map((s) => ({ ...s, status: 'completed' })));
+          const runRec = data.runRecord ?? data.state?.runs?.[0];
+          if (Array.isArray(runRec?.log)) {
+            for (const line of runRec.log) {
+              pushLog(String(line));
+            }
+          } else {
+            pushLog('Synchronized findings from live Vertex AI Gemini 4 Hydrogen + Argon orchestrator.');
+          }
+          setAgentStages((prev) =>
+            prev.map((s, i) =>
+              i === 3
+                ? { ...s, status: 'completed', detail: `Staged ${runRec?.discoveredCount ?? 0} verified candidate(s)` }
+                : { ...s, status: 'completed' },
+            ),
+          );
           setResearchProgressPct(100);
           setState(data.state);
-          const runDelta = mode === 'deep_research' ? 0.38 : 0.05;
-          setSpendUsd((prev) => Number((prev + runDelta).toFixed(4)));
+          if (typeof data.budget?.totalSpendUsd === 'number') {
+            setSpendUsd(data.budget.totalSpendUsd);
+          }
+          setResearchResultSummary({
+            runId: runRec?.runId ?? `run_${Date.now()}`,
+            stagedCount: Number(runRec?.discoveredCount ?? 0),
+            skippedDups: 0,
+            autoPromotedCount: 0,
+            costUsd: Number(runRec?.costUsd ?? 0),
+            mode: String(runRec?.mode ?? mode),
+          });
           setIsResearchRunning(false);
           return;
         }
-      } catch {
-        // Static Firebase Hosting live sweep path
+
+        const errText = contentType.includes('application/json')
+          ? JSON.stringify(await res.json())
+          : `HTTP ${res.status} (${contentType || 'non-JSON response'})`;
+        if (mode !== 'offline_simulation') {
+          pushLog(`Live Vertex sweep failed: ${errText}`);
+          setAgentStages((prev) =>
+            prev.map((s) => (s.status === 'running' ? { ...s, status: 'idle', detail: `Error: ${errText}` } : s)),
+          );
+          setResearchProgressPct(0);
+          setIsResearchRunning(false);
+          return;
+        }
+      } catch (err) {
+        clearInterval(progressTimer);
+        if (mode !== 'offline_simulation') {
+          const errMsg = err instanceof Error ? err.message : String(err);
+          pushLog(`Live Vertex sweep unreachable: ${errMsg}`);
+          setAgentStages((prev) =>
+            prev.map((s) => (s.status === 'running' ? { ...s, status: 'idle', detail: `Error: ${errMsg}` } : s)),
+          );
+          setResearchProgressPct(0);
+          setIsResearchRunning(false);
+          return;
+        }
       }
 
       await stepDelay(650);
@@ -791,14 +878,8 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({ chi
 
       await stepDelay(550);
 
-      const isAutoDowngraded =
-        budgetConfig.autoDowngradeAt80Pct && spendUsd >= 0.8 * budgetConfig.monthlyCapUsd;
-      const effectiveMode = isAutoDowngraded
-        ? 'grounded_search'
-        : mode === 'auto'
-        ? scheduleConfig.mode
-        : (mode as 'deep_research' | 'grounded_search');
-      const runCost = effectiveMode === 'deep_research' ? 0.38 : 0.05;
+      const effectiveMode = 'offline_simulation' as const;
+      const runCost = 0;
 
       let nextState: LedgerState = {
         ...state,
@@ -885,7 +966,7 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       );
       setIsResearchRunning(false);
     },
-    [state, spendUsd, budgetConfig, scheduleConfig, userRole],
+    [state, spendUsd, budgetConfig, scheduleConfig, userRole, getAuthHeaders],
   );
 
   // Automated Monday 07:00 ET Scheduled Sweep Auto-Trigger

@@ -1,22 +1,22 @@
 # HII Sentiment Intelligence — Deterministic Audit Report
 
 - **Subject:** Huntington Ingalls Industries, Inc. (NYSE: HII)
-- **As-Of Date:** `2026-11-16`
+- **As-Of Date:** `2026-11-23`
 - **Scoring Engine Version:** `engine-v1.0.0`
 - **Rubric Version:** `rubric-v1.0.0`
-- **Ledger Content SHA-256:** `c574290eb2fa25dcd42782df6afaa6bed2e8dec3c6f411e5ea44f55924becc34`
-- **Deterministic Output SHA-256:** `91a1434b560463471d57b17b623a183b6cfce318a2b634d990c3395f7ae5d49a`
+- **Ledger Content SHA-256:** `35bb8d32316a64d0b0b15a50dd825eb9521b3c3e70eff5e0717dbe9d15e5781e`
+- **Deterministic Output SHA-256:** `cc333fd2f20a52280ce96a3a1a0b72b4c5c3e82e80ef9e618984c90ee9c43830`
 - **Active Composite Weights:** Executive `25%` | Congress `25%` | Navy `30%` | Public `20%`
 
 ## 1. Current Sentiment Snapshot (vs. Prior Period)
 
 | Audience / Index | Weight | Current Score (0–100) | Delta vs. Prior |
 | :--- | :---: | :---: | :---: |
-| **Composite Index** | **100%** | **65.72** | **+5.57** |
-| Executive Branch | 25% | 68.95 | +4.80 |
-| Congress | 25% | 63.13 | -0.40 |
-| Department of the Navy | 30% | 61.16 | +16.76 |
-| American Public | 20% | 71.77 | -2.79 |
+| **Composite Index** | **100%** | **65.59** | **+5.44** |
+| Executive Branch | 25% | 68.97 | +4.82 |
+| Congress | 25% | 62.96 | -0.57 |
+| Department of the Navy | 30% | 61.00 | +16.60 |
+| American Public | 20% | 71.52 | -3.04 |
 
 ## 2. Historical Sentiment Timeline (2011–Present)
 
@@ -41,7 +41,7 @@
 | `2026-Q2` (Q2 2026) | quarterly | 79.29 | 69.10 | 67.98 | 80.26 | **73.54** | +6.31 | ★ 2 | ↺ 16 |
 | `2026-Q3` (Q3 2026) | quarterly | 76.26 | 69.96 | 66.38 | 77.82 | **72.03** | -1.51 | ★ 2 | ↺ 16 |
 | `2026-10` (Oct 2026) | monthly | 64.15 | 63.53 | 44.40 | 74.56 | **60.15** | -11.88 | ★ 3 | ↺ 17 |
-| `2026-11` (Nov 2026) | monthly | 68.95 | 63.13 | 61.16 | 71.77 | **65.72** | +5.57 | ★ 2 | ↺ 16 |
+| `2026-11` (Nov 2026) | monthly | 68.97 | 62.96 | 61.00 | 71.52 | **65.59** | +5.44 | ★ 2 | ↺ 16 |
 
 ## 3. 6-Month Deterministic Scenario Forecast (Expected Value & P10–P90 Band)
 

@@ -3,9 +3,22 @@
   "billingCycle": "2026-11",
   "monthlyCapUsd": 5.0,
   "perRunCapUsd": 0.5,
-  "monthSpendUsd": 0.213038,
-  "runsCount": 9,
+  "monthSpendUsd": 0.252844,
+  "runsCount": 10,
   "history": [
+    {
+      "runId": "run_20261123_172238",
+      "timestamp": "2026-11-23T17:22:38Z",
+      "mode": "deep_research",
+      "audiences": [
+        "executive",
+        "congress",
+        "navy",
+        "public"
+      ],
+      "costUsd": 0.039806,
+      "runningMonthSpendUsd": 0.252844
+    },
     {
       "runId": "run_20261116_214416",
       "timestamp": "2026-11-16T21:44:16Z",

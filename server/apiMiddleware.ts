@@ -279,7 +279,7 @@ export function hiiApiPlugin(): Plugin {
           };
         }
         saveDiskState(updated);
-        sendJson(res, 200, { state: updated, budget: readBudgetStatus() });
+        sendJson(res, 200, { state: updated, budget: readBudgetStatus(), runRecord: updated.runs?.[0] });
         return;
       }
 

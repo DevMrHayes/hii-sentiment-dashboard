@@ -98,5 +98,190 @@
     "runId": "run_20261109_220031",
     "editHistory": [],
     "pendingReason": "Tier B Public Agent multi-analyst rating cluster rule (Mag 2, Cred 2, quarter)"
+  },
+  {
+    "id": "evt_e9a69a3ccf6dc71d",
+    "title": "Senate Appropriations Committee Draft FY2027 Defense Bill Proposes $18.5B Cut to Navy Shipbuilding Request",
+    "eventDate": "2026-11-20",
+    "discoveredAt": "2026-11-23T17:22:38Z",
+    "sourceType": "legislation",
+    "sourceUrls": [
+      "https://maritime-executive.com/article/key-senate-committee-casts-doubt-on-white-house-battleship-plans",
+      "https://mlq.ai/news/senate-appropriators-would-cut-about-18-billion-from-navy-shipbuilding-and-zero-out-the-trump-class-battleships-first-funds/"
+    ],
+    "summary": "The Senate Appropriations Committee released its draft FY2027 defense appropriations bill proposing to cut approximately $18.5 billion from the White House's $60.1 billion Navy shipbuilding request, including zeroing out $1 billion for long-lead procurement and cutting $585 million for design of the proposed Trump-class battleship (BBG-1). The committee cited shipyard production capacity limitations, workforce challenges, and supply chain fragility across major warship builders including Huntington Ingalls Industries.",
+    "impacts": [
+      {
+        "audience": "congress",
+        "direction": -1,
+        "magnitude": 4,
+        "credibility": 4,
+        "scope": "industry",
+        "persistence": "year"
+      },
+      {
+        "audience": "executive",
+        "direction": -1,
+        "magnitude": 3,
+        "credibility": 4,
+        "scope": "industry",
+        "persistence": "year"
+      },
+      {
+        "audience": "navy",
+        "direction": -1,
+        "magnitude": 3,
+        "credibility": 4,
+        "scope": "industry",
+        "persistence": "year"
+      }
+    ],
+    "starred": true,
+    "origin": "research",
+    "verification": "verified",
+    "runId": "run_20261123_172238",
+    "editHistory": [],
+    "pendingReason": "Tier B Hydrogen+Argon Verified: Major congressional appropriations pushback against executive shipbuilding budget request affecting congress, executive, and navy sentiment for FY2027."
+  },
+  {
+    "id": "evt_cd3ef625efa24af5",
+    "title": "CBO Releases Analysis of the Navy's 2027 Shipbuilding Plan Estimating $54B Annual Cost",
+    "eventDate": "2026-11-19",
+    "discoveredAt": "2026-11-23T17:22:38Z",
+    "sourceType": "crs_report",
+    "sourceUrls": [
+      "https://www.cbo.gov/publication/62884",
+      "https://www.cbo.gov/system/files/2026-11/62884-shipbuilding.pdf"
+    ],
+    "summary": "The Congressional Budget Office published its analysis of the Navy's 2027 shipbuilding plan, estimating that expanding the fleet to 398 ships by 2056 would cost an average of $54 billion annually over 30 years\u201418% above the Navy's estimate and 41% above recent historical appropriations. The report highlights that achieving the plan requires substantially higher production tonnage across nuclear submarines, destroyers, amphibious ships, and frigates built by Huntington Ingalls Industries.",
+    "impacts": [
+      {
+        "audience": "congress",
+        "direction": 1,
+        "magnitude": 3,
+        "credibility": 4,
+        "scope": "industry",
+        "persistence": "structural"
+      },
+      {
+        "audience": "navy",
+        "direction": 1,
+        "magnitude": 3,
+        "credibility": 4,
+        "scope": "industry",
+        "persistence": "structural"
+      }
+    ],
+    "starred": true,
+    "origin": "research",
+    "verification": "verified",
+    "runId": "run_20261123_172238",
+    "editHistory": [],
+    "pendingReason": "Tier B Hydrogen+Argon Verified: Official CBO cost and industrial capacity analysis impacting congress, navy, and executive long-term shipbuilding outlooks."
+  },
+  {
+    "id": "evt_144f7d279f784481",
+    "title": "SASC Chairman Wicker Leads Hearing on Senior Navy Acquisition and Shipbuilding Nominees",
+    "eventDate": "2026-11-19",
+    "discoveredAt": "2026-11-23T17:22:38Z",
+    "sourceType": "hearing",
+    "sourceUrls": [
+      "https://www.wicker.senate.gov/2026/11/19/chairman-wicker-leads-sasc-hearing-to-consider-four-senior-pentagon-nominees/"
+    ],
+    "summary": "Senate Armed Services Committee Chairman Roger Wicker led a confirmation hearing considering nominees for Under Secretary of the Navy (William Toti) and Assistant Secretary of the Navy for Research, Development, and Acquisition (Richard Breckenridge). During the hearing, Chairman Wicker emphasized the urgent need to revitalize the naval shipbuilding enterprise, improve fleet maintenance readiness, and strengthen the defense industrial base.",
+    "impacts": [
+      {
+        "audience": "congress",
+        "direction": 1,
+        "magnitude": 2,
+        "credibility": 4,
+        "scope": "industry",
+        "persistence": "year"
+      },
+      {
+        "audience": "navy",
+        "direction": 1,
+        "magnitude": 2,
+        "credibility": 4,
+        "scope": "industry",
+        "persistence": "year"
+      }
+    ],
+    "starred": false,
+    "origin": "research",
+    "verification": "verified",
+    "runId": "run_20261123_172238",
+    "editHistory": [],
+    "pendingReason": "Tier B Hydrogen+Argon Verified: SASC confirmation hearing addressing Navy acquisition leadership and shipbuilding revitalization affecting congress and navy audiences."
+  },
+  {
+    "id": "evt_2e5d733167b2203e",
+    "title": "HII Hosts U.S. Marine Corps Officers at Ingalls Shipbuilding",
+    "eventDate": "2026-11-19",
+    "discoveredAt": "2026-11-23T17:22:38Z",
+    "sourceType": "corporate_action",
+    "sourceUrls": [
+      "https://www.hii.com/news/hii-hosts-us-marine-corps-officers-at-ingalls-shipbuilding"
+    ],
+    "summary": "Huntington Ingalls Industries hosted U.S. Marine Corps officers at its Ingalls Shipbuilding division to review amphibious warship construction and fleet integration. The visit underscores ongoing collaboration between HII and naval leadership on amphibious warfare readiness and industrial base capabilities.",
+    "impacts": [
+      {
+        "audience": "navy",
+        "direction": 1,
+        "magnitude": 1,
+        "credibility": 4,
+        "scope": "company",
+        "persistence": "transient"
+      },
+      {
+        "audience": "public",
+        "direction": 1,
+        "magnitude": 1,
+        "credibility": 4,
+        "scope": "company",
+        "persistence": "transient"
+      }
+    ],
+    "starred": false,
+    "origin": "research",
+    "verification": "verified",
+    "runId": "run_20261123_172238",
+    "editHistory": [],
+    "pendingReason": "Tier B Hydrogen+Argon Verified: Official HII release demonstrating customer engagement with USMC/Navy leadership during the freshness window."
+  },
+  {
+    "id": "evt_5d9d55f3976a4333",
+    "title": "HII and U.S. Navy Break Ground on New Customer Support Complex at Ingalls Shipbuilding",
+    "eventDate": "2026-11-13",
+    "discoveredAt": "2026-11-23T17:22:38Z",
+    "sourceType": "corporate_action",
+    "sourceUrls": [
+      "https://www.hii.com/news/hii-and-navy-break-ground-on-new-customer-support-complex-at-ingalls-shipbuilding"
+    ],
+    "summary": "Huntington Ingalls Industries and the U.S. Navy broke ground on a new customer support complex at Ingalls Shipbuilding in Pascagoula, Mississippi. The facility investment strengthens infrastructure supporting Navy personnel overseeing surface combatant and amphibious ship construction programs.",
+    "impacts": [
+      {
+        "audience": "navy",
+        "direction": 1,
+        "magnitude": 2,
+        "credibility": 4,
+        "scope": "company",
+        "persistence": "structural"
+      },
+      {
+        "audience": "public",
+        "direction": 1,
+        "magnitude": 1,
+        "credibility": 4,
+        "scope": "company",
+        "persistence": "quarter"
+      }
+    ],
+    "starred": false,
+    "origin": "research",
+    "verification": "verified",
+    "runId": "run_20261123_172238",
+    "editHistory": [],
+    "pendingReason": "Tier B Hydrogen+Argon Verified: Official HII and Navy infrastructure milestone at Ingalls Shipbuilding affecting navy and public audiences."
   }
 ]

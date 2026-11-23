@@ -1,0 +1,16 @@
+node_modules/
+dist/
+.git/
+.firebase/
+src/
+cli/
+tests/
+docs/
+*.md
+*.ts
+*.tsx
+*.js
+*.json
+!data/**
+research/__pycache__/
+backend/__pycache__/
