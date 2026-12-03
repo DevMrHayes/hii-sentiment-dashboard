@@ -247,7 +247,7 @@ def load_tier_b_budget() -> Dict[str, Any]:
         "billingCycle": month_str,
         "monthlyCapUsd": cap_usd,
         "perRunCapUsd": TIER_B_PER_RUN_CAP_USD,
-        "monthSpendUsd": 0.213038,
+        "monthSpendUsd": 0.0,
         "runsCount": 0,
         "history": [],
     }
@@ -407,7 +407,7 @@ async def collect_audience_grounded(
                     return final_u
                 return None
 
-            raw_uris = [c.get("web", {}).get("uri", "") for c in chunks[:10] if c.get("web", {}).get("uri")]
+            raw_uris = [c.get("web", {}).get("uri", "") for c in chunks[:6] if c.get("web", {}).get("uri")]
             resolved_list = await asyncio.gather(*[_resolve_and_verify(u) for u in raw_uris])
             verified_urls = list(dict.fromkeys([u for u in resolved_list if u]))
             break

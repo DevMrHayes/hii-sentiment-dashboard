@@ -466,9 +466,10 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       }
       const { state: next, revisions } = engineUpdateWeights(state, weights, author, reason, new Date().toISOString());
       setState(next);
+      void syncRemoteState(next);
       if (revisions.length) setRecentRevisionsBanner(revisions);
     },
-    [state, userRole],
+    [state, userRole, syncRemoteState],
   );
 
   const updateSchedule = useCallback(async (schedule: ScheduleConfig) => {
@@ -490,11 +491,13 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     } catch {
       // fallback
     }
-    setState((prev) => ({
-      ...prev,
-      settings: { ...prev.settings, schedule },
-    }));
-  }, [userRole]);
+    const next: LedgerState = {
+      ...state,
+      settings: { ...state.settings, schedule },
+    };
+    setState(next);
+    void syncRemoteState(next);
+  }, [state, userRole, syncRemoteState]);
 
   const updateBudgetConfig = useCallback(async (cfg: BudgetConfig) => {
     if (userRole !== 'admin') {
@@ -751,7 +754,58 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         clearInterval(progressTimer);
         const contentType = res.headers.get('content-type') || '';
         if (res.ok && contentType.includes('application/json')) {
-          const data = await res.json();
+          let data = await res.json();
+
+          // Async Cloud Run job (HTTP 202 { jobId, status: 'running' }) -> poll every 2.5s to bypass Hosting 60s limit
+          if ((res.status === 202 || data.status === 'running') && data.jobId) {
+            const jobId = String(data.jobId);
+            pushLog(`Background sweep job ${jobId} started on Cloud Run; streaming live progress…`);
+            for (let poll = 0; poll < 96; poll++) {
+              await stepDelay(2500);
+              const pollHeaders = await getAuthHeaders();
+              const pollRes = await fetch(`/api/research/status/${encodeURIComponent(jobId)}`, {
+                headers: pollHeaders,
+              });
+              if (!pollRes.ok) {
+                throw new Error(`Status poll HTTP ${pollRes.status}`);
+              }
+              const jobData = await pollRes.json();
+              if (poll === 6) {
+                setAgentStages((prev) =>
+                  prev.map((s, i) =>
+                    i === 1
+                      ? { ...s, status: 'completed', detail: 'Collected live grounded web + feed findings' }
+                      : i === 2
+                      ? { ...s, status: 'running' }
+                      : s,
+                  ),
+                );
+                setResearchProgressPct((p) => Math.max(p, 60));
+              } else if (poll === 14) {
+                setAgentStages((prev) =>
+                  prev.map((s, i) =>
+                    i === 2
+                      ? { ...s, status: 'completed', detail: 'Argon verified rubrics & permalinks' }
+                      : i === 3
+                      ? { ...s, status: 'running' }
+                      : s,
+                  ),
+                );
+                setResearchProgressPct((p) => Math.max(p, 85));
+              }
+              if (jobData.status === 'completed') {
+                data = jobData;
+                break;
+              }
+              if (jobData.status === 'error') {
+                throw new Error(String(jobData.error || 'Cloud Run sweep job failed'));
+              }
+              if (poll === 95) {
+                throw new Error('Timed out waiting for background research job after 240s');
+              }
+            }
+          }
+
           const runRec = data.runRecord ?? data.state?.runs?.[0];
           if (Array.isArray(runRec?.log)) {
             for (const line of runRec.log) {
