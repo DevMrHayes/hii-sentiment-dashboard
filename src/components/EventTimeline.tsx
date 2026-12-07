@@ -4,7 +4,7 @@ import { useAuth } from '../context/AuthContext';
 import { useDashboard } from '../context/DashboardContext';
 import { ALL_AUDIENCES, ALL_SOURCE_TYPES, AUDIENCE_LABELS, baseBps, bpsToDisplay, sortEvents, type AudienceId, type SourceType } from '../engine';
 
-function safeExternalHref(url: string): string | null {
+export function safeExternalHref(url: string): string | null {
   try {
     const parsed = new URL(url.trim());
     if (parsed.protocol === 'https:' || parsed.protocol === 'http:') {
@@ -16,7 +16,7 @@ function safeExternalHref(url: string): string | null {
   }
 }
 
-function formatSourceLabel(url: string): string {
+export function formatSourceLabel(url: string): string {
   try {
     const u = new URL(url);
     const host = u.hostname.toLowerCase().replace(/^www\./, '');

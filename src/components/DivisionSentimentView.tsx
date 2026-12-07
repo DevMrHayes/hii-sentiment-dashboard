@@ -3,6 +3,7 @@ import {
   BarChart3,
   Building2,
   ChevronDown,
+  ExternalLink,
   Eye,
   Flame,
   Layers,
@@ -34,7 +35,8 @@ import {
   type DivisionId,
   type ProgramId,
 } from '../engine/division';
-import { ALL_AUDIENCES, type AudienceId, type ImpactEvent } from '../engine';
+import { ALL_AUDIENCES, AUDIENCE_LABELS, type AudienceId, type ImpactEvent } from '../engine';
+import { formatSourceLabel, safeExternalHref } from './EventTimeline';
 import {
   SentimentHoverTooltip,
   PeriodBreakdownModal,
@@ -64,6 +66,7 @@ export const DivisionSentimentView: React.FC = () => {
   const { state, result } = useDashboard();
   const [selectedDivision, setSelectedDivision] = useState<DivisionId>('nns');
   const [selectedProgramFilter, setSelectedProgramFilter] = useState<ProgramId | 'all'>('all');
+  const [driverScope, setDriverScope] = useState<'all' | 'active'>('all');
   const [showMathExplainer, setShowMathExplainer] = useState(false);
   const [showSourceGuide, setShowSourceGuide] = useState(false);
   const [hoverMode, setHoverMode] = useState<HoverChartMode>('scores');
@@ -154,6 +157,18 @@ export const DivisionSentimentView: React.FC = () => {
     if (selectedProgramFilter === 'all') return divisionResult.programWaterfall;
     return divisionResult.programWaterfall.filter((p) => p.programId === selectedProgramFilter);
   }, [divisionResult.programWaterfall, selectedProgramFilter]);
+
+  const filteredDrivers = useMemo(() => {
+    return divisionResult.divisionDrivers.filter((d) => {
+      if (selectedProgramFilter !== 'all' && !d.programs.includes(selectedProgramFilter)) {
+        return false;
+      }
+      if (driverScope === 'active' && !d.isActiveInLatestPeriod) {
+        return false;
+      }
+      return true;
+    });
+  }, [divisionResult.divisionDrivers, selectedProgramFilter, driverScope]);
 
   return (
     <div className="space-y-5">
@@ -710,6 +725,144 @@ export const DivisionSentimentView: React.FC = () => {
           </div>
         );
       })()}
+
+      {/* Division & Program Key Factors / Updated Ledger Events */}
+      <div className="bg-surface1 border border-hairline rounded-xl shadow-lg overflow-hidden">
+        <div className="px-5 py-4 border-b border-hairline flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <h3 className="text-sm font-bold text-white flex items-center gap-2">
+              <Newspaper className="w-4 h-4 text-sky" />
+              <span>
+                {meta.name} Key Factors &amp; Ledger Drivers
+                {selectedProgramFilter !== 'all' ? ` · ${PROGRAM_META[selectedProgramFilter]?.name}` : ''}
+              </span>
+            </h3>
+            <p className="text-xs text-muted mt-0.5">
+              Showing <span className="text-white font-mono tabular-nums">{filteredDrivers.length}</span> ledger event(s) impacting{' '}
+              {selectedProgramFilter !== 'all' ? PROGRAM_META[selectedProgramFilter]?.name : meta.fullName}, sorted newest first.
+            </p>
+          </div>
+
+          <div className="flex items-center gap-1.5 bg-surface0 p-1 rounded-lg border border-hairline text-xs shrink-0">
+            <button
+              type="button"
+              onClick={() => setDriverScope('all')}
+              className={`px-2.5 py-1 rounded font-medium transition ${
+                driverScope === 'all' ? 'bg-surface2 text-white border border-hairline' : 'text-muted hover:text-white'
+              }`}
+            >
+              All Division Events ({divisionResult.divisionDrivers.filter((d) => selectedProgramFilter === 'all' || d.programs.includes(selectedProgramFilter)).length})
+            </button>
+            <button
+              type="button"
+              onClick={() => setDriverScope('active')}
+              className={`px-2.5 py-1 rounded font-medium transition ${
+                driverScope === 'active' ? 'bg-surface2 text-white border border-hairline' : 'text-muted hover:text-white'
+              }`}
+            >
+              Latest Period Active ({divisionResult.divisionDrivers.filter((d) => d.isActiveInLatestPeriod && (selectedProgramFilter === 'all' || d.programs.includes(selectedProgramFilter))).length})
+            </button>
+          </div>
+        </div>
+
+        <div className="divide-y divide-hairline max-h-[540px] overflow-y-auto">
+          {filteredDrivers.length === 0 ? (
+            <div className="p-6 text-center text-xs text-muted">
+              No ledger events match the selected division/program filter.
+            </div>
+          ) : (
+            filteredDrivers.slice(0, 40).map((item) => {
+              const ev = item.event;
+              const isPos = item.latestImpactPoints > 0;
+              const isNeg = item.latestImpactPoints < 0;
+              return (
+                <div key={ev.id} className="p-4 hover:bg-surface2/40 transition space-y-2">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
+                      <span className="font-mono tabular-nums text-sky font-semibold">{ev.eventDate}</span>
+                      <span className="px-1.5 py-0.5 rounded bg-surface0 border border-hairline font-mono text-muted uppercase">
+                        {ev.sourceType.replace(/_/g, ' ')}
+                      </span>
+                      {item.programs.map((pid) => (
+                        <button
+                          key={pid}
+                          type="button"
+                          onClick={() => setSelectedProgramFilter(selectedProgramFilter === pid ? 'all' : pid)}
+                          className={`px-1.5 py-0.5 rounded font-mono border transition ${
+                            selectedProgramFilter === pid
+                              ? 'bg-passion-solid/20 border-passion text-white'
+                              : 'bg-surface0 border-hairline text-sky hover:border-sky'
+                          }`}
+                        >
+                          {PROGRAM_META[pid]?.shipClass?.split('/')[0]?.trim() || PROGRAM_META[pid]?.name || pid}
+                        </button>
+                      ))}
+                    </div>
+
+                    {item.isActiveInLatestPeriod && (
+                      <span
+                        className={`px-2 py-0.5 rounded text-[11px] font-mono font-bold tabular-nums border ${
+                          isPos
+                            ? 'bg-lift/15 text-lift border-lift/30'
+                            : isNeg
+                            ? 'bg-drag/15 text-drag border-drag/30'
+                            : 'bg-surface0 text-muted border-hairline'
+                        }`}
+                      >
+                        {item.latestImpactPoints > 0
+                          ? `+${item.latestImpactPoints.toFixed(2)}`
+                          : item.latestImpactPoints.toFixed(2)}{' '}
+                        pts ({divisionResult.timeline[divisionResult.timeline.length - 1]?.period.label})
+                      </span>
+                    )}
+                  </div>
+
+                  <div className="text-sm font-semibold text-white">{ev.title}</div>
+                  <p className="text-xs text-gray-300 leading-relaxed">{ev.summary}</p>
+
+                  <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+                    <div className="flex flex-wrap items-center gap-1.5 text-[11px] font-mono">
+                      {ev.impacts.map((imp) => (
+                        <span
+                          key={imp.audience}
+                          className={`px-1.5 py-0.5 rounded border ${
+                            imp.direction > 0
+                              ? 'bg-lift/10 text-lift border-lift/30'
+                              : 'bg-drag/10 text-drag border-drag/30'
+                          }`}
+                        >
+                          {AUDIENCE_LABELS[imp.audience]} {imp.direction > 0 ? `+${imp.magnitude}` : `-${imp.magnitude}`}
+                        </span>
+                      ))}
+                    </div>
+
+                    {ev.sourceUrls.length > 0 && (
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        {ev.sourceUrls.slice(0, 2).map((rawUrl, idx) => {
+                          const href = safeExternalHref(rawUrl);
+                          if (!href) return null;
+                          return (
+                            <a
+                              key={`${ev.id}-div-src-${idx}`}
+                              href={href}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-surface0 border border-hairline hover:border-sky text-[11px] text-sky hover:text-white transition"
+                            >
+                              <ExternalLink className="w-3 h-3" />
+                              <span>{formatSourceLabel(href)}</span>
+                            </a>
+                          );
+                        })}
+                      </div>
+                    )}
+                  </div>
+                </div>
+              );
+            })
+          )}
+        </div>
+      </div>
 
       {(() => {
         const inspected = inspectedPeriodId ? chartData.find((d) => d.periodId === inspectedPeriodId) : null;

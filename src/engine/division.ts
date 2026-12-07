@@ -159,16 +159,16 @@ const PROGRAM_PATTERNS: Array<{ programId: ProgramId; patterns: RegExp[] }> = [
   { programId: 'lpd_amphib', patterns: [/lpd[- ]?17/i, /lpd[- ]?2[0-9]/i, /lpd[- ]?3[0-9]/i, /san antonio/i, /amphibious transport/i, /somerset/i, /flight ii/i, /31[- ]amphib/i] },
   { programId: 'lha_amphib', patterns: [/lha[- ]?6/i, /lha[- ]?7/i, /lha[- ]?8/i, /lha[- ]?9/i, /lha[- ]?10/i, /america[- ]class/i, /tripoli/i, /bougainville/i, /fallujah/i, /amphibious assault/i] },
   { programId: 'nsc_cutter', patterns: [/national security cutter/i, /legend[- ]class/i, /nsc/i, /wmsl/i, /coast guard/i] },
-  { programId: 'uuv_unmanned', patterns: [/uuv/i, /unmanned/i, /remus/i, /lionfish/i, /pharos/i, /autonomous/i, /undersea vehicle/i, /hydroid/i] },
-  { programId: 'c5isr_tech', patterns: [/c5isr/i, /electronic warfare/i, /cyber/i, /alion/i, /advisory/i, /synthetic training/i, /mission technologies/i] },
+  { programId: 'uuv_unmanned', patterns: [/uuv/i, /usv/i, /unmanned/i, /uncrewed/i, /remus/i, /lionfish/i, /pharos/i, /romulus/i, /halimar/i, /autonomous/i, /undersea vehicle/i, /hydroid/i] },
+  { programId: 'c5isr_tech', patterns: [/c5isr/i, /electronic warfare/i, /viper/i, /cyber/i, /alion/i, /advisory/i, /synthetic training/i, /mission technologies/i] },
   { programId: 'commercial_energy', patterns: [/universalpegasus/i, /oil & gas/i, /energy segment/i, /crude oil/i, /avondale/i] },
-  { programId: 'corporate_macro', patterns: [/shutdown/i, /continuing resolution/i, /doge/i, /sequestration/i, /fiscal responsibility/i, /tariff/i, /covid/i, /spin[- ]off/i, /reconciliation/i] },
+  { programId: 'corporate_macro', patterns: [/shutdown/i, /continuing resolution/i, /doge/i, /sequestration/i, /fiscal responsibility/i, /tariff/i, /covid/i, /spin[- ]off/i, /reconciliation/i, /ndaa/i, /appropriations/i, /shipbuilding plan/i, /battleship/i, /skilled trades/i, /scholarship/i] },
 ];
 
 const DIVISION_PATTERNS: Array<{ division: DivisionId; patterns: RegExp[] }> = [
   { division: 'nns', patterns: [/newport news/i, /nns/i, /carrier/i, /submarine/i, /dry dock 12/i, /hampton roads/i, /cvn/i, /ssn/i, /ssbn/i] },
   { division: 'ingalls', patterns: [/ingalls/i, /pascagoula/i, /mississippi/i, /ddg/i, /destroyer/i, /lpd/i, /lha/i, /amphibious/i, /cutter/i, /nsc/i] },
-  { division: 'mission_tech', patterns: [/mission technologies/i, /alion/i, /c5isr/i, /hydroid/i, /uuv/i, /unmanned/i, /remus/i, /lionfish/i, /cyber/i] },
+  { division: 'mission_tech', patterns: [/mission technologies/i, /alion/i, /c5isr/i, /viper/i, /hydroid/i, /uuv/i, /usv/i, /romulus/i, /unmanned/i, /uncrewed/i, /remus/i, /lionfish/i, /cyber/i] },
 ];
 
 /**
@@ -241,6 +241,15 @@ export interface ProgramWaterfallItem {
   summary: string;
 }
 
+export interface DivisionDriverEvent {
+  event: ImpactEvent;
+  inferredDivision: DivisionId | 'corporate';
+  programs: ProgramId[];
+  latestImpactBps: number;
+  latestImpactPoints: number;
+  isActiveInLatestPeriod: boolean;
+}
+
 export interface DivisionScoreResult {
   divisionId: DivisionId;
   meta: typeof DIVISION_META[DivisionId];
@@ -254,6 +263,7 @@ export interface DivisionScoreResult {
   };
   timeline: PeriodRecord[];
   programWaterfall: ProgramWaterfallItem[];
+  divisionDrivers: DivisionDriverEvent[];
 }
 
 /**
@@ -321,7 +331,8 @@ export function computeDivisionScores(
     }
   }
 
-  // Iterate over latest period's contributions
+  // Iterate over latest period's contributions and track per-event impact
+  const eventBpsMap = new Map<string, number>();
   for (const a of ALL_AUDIENCES) {
     const audScore = lastRecord.audiences[a];
     const weight = settings.weights[a]; // 0..100
@@ -336,6 +347,7 @@ export function computeDivisionScores(
 
       // Weighted impact from this contribution to composite
       const weightedBps = Math.round((c.effectiveBps * weight) / 100);
+      eventBpsMap.set(ev.id, (eventBpsMap.get(ev.id) ?? 0) + weightedBps);
       const perProgBps = Math.round(weightedBps / programs.length);
 
       for (const pid of programs) {
@@ -353,6 +365,29 @@ export function computeDivisionScores(
       }
     }
   }
+
+  const divisionDrivers: DivisionDriverEvent[] = relevantEvents
+    .map((ev) => {
+      const bps = eventBpsMap.get(ev.id) ?? 0;
+      const programs = ev.inferredPrograms.filter((pid) => {
+        const meta = PROGRAM_META[pid];
+        return meta.division === divisionId || meta.division === 'shared';
+      });
+      return {
+        event: ev,
+        inferredDivision: ev.inferredDivision,
+        programs: programs.length > 0 ? programs : (['corporate_macro'] as ProgramId[]),
+        latestImpactBps: bps,
+        latestImpactPoints: Number((bps / 10000).toFixed(2)),
+        isActiveInLatestPeriod: eventBpsMap.has(ev.id),
+      };
+    })
+    .sort((a, b) => {
+      if (a.event.eventDate !== b.event.eventDate) {
+        return a.event.eventDate < b.event.eventDate ? 1 : -1;
+      }
+      return Math.abs(b.latestImpactBps) - Math.abs(a.latestImpactBps);
+    });
 
   const programWaterfall: ProgramWaterfallItem[] = [];
   for (const [pid, data] of programMap.entries()) {
@@ -393,5 +428,6 @@ export function computeDivisionScores(
     },
     timeline,
     programWaterfall,
+    divisionDrivers,
   };
 }

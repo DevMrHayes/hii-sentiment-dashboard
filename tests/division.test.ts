@@ -113,5 +113,25 @@ describe('HII Division & Program Sentiment Intelligence Engine', () => {
     expect(r1.latest.compositeScoreCenti).toBe(r2.latest.compositeScoreCenti);
     expect(r1.programWaterfall[0]?.programId).toBe(r2.programWaterfall[0]?.programId);
     expect(r1.programWaterfall[0]?.netImpactBps).toBe(r2.programWaterfall[0]?.netImpactBps);
+    expect(r1.divisionDrivers.length).toBe(r1.eventCount);
+    expect(r1.divisionDrivers[0]?.event.eventDate >= r1.divisionDrivers[r1.divisionDrivers.length - 1]?.event.eventDate).toBe(true);
+  });
+
+  it('infers newly added Dec 2026 programs (Romulus USV, Viper EW) and exposes divisionDrivers', () => {
+    const romulus = inferEventDivisionAndPrograms({
+      id: 'evt_test_romulus',
+      title: 'HII Celebrates Romulus USV Production Progress and Adds Halimar Shipyard',
+      summary: 'Autonomous unmanned surface vessel build milestone.',
+    });
+    expect(romulus.division).toBe('mission_tech');
+    expect(romulus.programs).toContain('uuv_unmanned');
+
+    const viper = inferEventDivisionAndPrograms({
+      id: 'evt_test_viper',
+      title: 'HII Highlights Viper Cognitive Electronic Warfare Capabilities',
+      summary: 'Mission Technologies C5ISR electronic warfare deployment.',
+    });
+    expect(viper.division).toBe('mission_tech');
+    expect(viper.programs).toContain('c5isr_tech');
   });
 });
