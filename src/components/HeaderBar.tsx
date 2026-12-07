@@ -92,11 +92,10 @@ export const HeaderBar: React.FC = () => {
     await triggerResearchRun(scheduleConfig.audiences, scheduleConfig.mode, false);
   };
 
-  // Persistent notification read tracking
-  const NOTIFICATION_READS_KEY = 'hii_sentiment_notification_reads_v2';
+  // Persistent notification read tracking (pending approvals always reflect exact state.pending.length)
+  const NOTIFICATION_READS_KEY = 'hii_sentiment_notification_reads_v3';
   const [readCounts, setReadCounts] = useState<{
     revisions: number;
-    research: number;
     catalysts: number;
     events: number;
   }>(() => {
@@ -108,13 +107,12 @@ export const HeaderBar: React.FC = () => {
     }
     return {
       revisions: state.revisions.length,
-      research: 0,
       catalysts: state.catalysts.length,
       events: state.events.length,
     };
   });
 
-  // Whenever user navigates to a tab, clear that tab's unread badge
+  // Whenever user navigates to a tab (or ledger shrinks), sync that tab's read watermark
   useEffect(() => {
     setReadCounts((prev) => {
       let changed = false;
@@ -123,13 +121,23 @@ export const HeaderBar: React.FC = () => {
       if (activeTab === 'revisions' && next.revisions !== state.revisions.length) {
         next.revisions = state.revisions.length;
         changed = true;
-      } else if (activeTab === 'research' && next.research !== state.pending.length) {
-        next.research = state.pending.length;
+      } else if (next.revisions > state.revisions.length) {
+        next.revisions = state.revisions.length;
         changed = true;
-      } else if (activeTab === 'forecast' && next.catalysts !== state.catalysts.length) {
+      }
+
+      if (activeTab === 'forecast' && next.catalysts !== state.catalysts.length) {
         next.catalysts = state.catalysts.length;
         changed = true;
-      } else if (activeTab === 'ledger' && next.events !== state.events.length) {
+      } else if (next.catalysts > state.catalysts.length) {
+        next.catalysts = state.catalysts.length;
+        changed = true;
+      }
+
+      if (activeTab === 'ledger' && next.events !== state.events.length) {
+        next.events = state.events.length;
+        changed = true;
+      } else if (next.events > state.events.length) {
         next.events = state.events.length;
         changed = true;
       }
@@ -144,12 +152,11 @@ export const HeaderBar: React.FC = () => {
       }
       return prev;
     });
-  }, [activeTab, state.revisions.length, state.pending.length, state.catalysts.length, state.events.length]);
+  }, [activeTab, state.revisions.length, state.catalysts.length, state.events.length]);
 
   const clearAllNotifications = () => {
     const next = {
       revisions: state.revisions.length,
-      research: state.pending.length,
       catalysts: state.catalysts.length,
       events: state.events.length,
     };
@@ -161,11 +168,11 @@ export const HeaderBar: React.FC = () => {
     }
   };
 
+  const pendingApprovalsCount = state.pending.length;
   const unreadRevisions = Math.max(0, state.revisions.length - (readCounts.revisions ?? state.revisions.length));
-  const unreadResearch = Math.max(0, state.pending.length - (readCounts.research ?? 0));
   const unreadCatalysts = Math.max(0, state.catalysts.length - (readCounts.catalysts ?? state.catalysts.length));
   const unreadEvents = Math.max(0, state.events.length - (readCounts.events ?? state.events.length));
-  const totalUnread = unreadRevisions + unreadResearch + unreadCatalysts + unreadEvents;
+  const totalUnread = unreadRevisions + unreadCatalysts + unreadEvents;
 
   const tabs: Array<{
     id: string;
@@ -218,8 +225,8 @@ export const HeaderBar: React.FC = () => {
       label: 'Operations',
       shortLabel: 'Ops',
       icon: <Radar className="w-3.5 h-3.5" />,
-      badge: unreadResearch + unreadRevisions > 0 ? unreadResearch + unreadRevisions : undefined,
-      isAlert: true,
+      badge: pendingApprovalsCount > 0 ? pendingApprovalsCount : unreadRevisions > 0 ? unreadRevisions : undefined,
+      isAlert: pendingApprovalsCount > 0,
     },
   ];
 

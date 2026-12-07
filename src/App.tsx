@@ -18,6 +18,7 @@ import { ExportPanel } from './components/ExportPanel';
 
 const DashboardContent: React.FC = () => {
   const {
+    state,
     activeTab,
     recentRevisionsBanner,
     dismissRevisionsBanner,
@@ -119,26 +120,34 @@ const DashboardContent: React.FC = () => {
               role="tab"
               aria-selected={activeTab === 'research'}
               onClick={() => setActiveTab('research')}
-              className={`px-3 py-1.5 rounded-md text-xs font-medium transition ${
+              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium transition ${
                 activeTab === 'research'
                   ? 'bg-surface2 text-white border border-hairline shadow-sm'
                   : 'text-muted hover:text-white border border-transparent'
               }`}
             >
-              Research &amp; Schedule
+              <span>Research &amp; Schedule</span>
+              {state.pending.length > 0 && (
+                <span className="px-1.5 py-0.2 rounded-full bg-passion-solid text-white text-[11px] font-mono font-semibold tabular-nums">
+                  {state.pending.length}
+                </span>
+              )}
             </button>
             <button
               type="button"
               role="tab"
               aria-selected={activeTab === 'revisions'}
               onClick={() => setActiveTab('revisions')}
-              className={`px-3 py-1.5 rounded-md text-xs font-medium transition ${
+              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium transition ${
                 activeTab === 'revisions'
                   ? 'bg-surface2 text-white border border-hairline shadow-sm'
                   : 'text-muted hover:text-white border border-transparent'
               }`}
             >
-              Retroactive Revisions Audit
+              <span>Retroactive Revisions Audit</span>
+              <span className="px-1.5 py-0.2 rounded-full bg-surface0 border border-hairline text-sky text-[11px] font-mono tabular-nums">
+                {state.revisions.length}
+              </span>
             </button>
             <button
               type="button"
