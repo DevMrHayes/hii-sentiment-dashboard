@@ -472,7 +472,7 @@ export const TrendChart: React.FC = () => {
             ))}
           </div>
 
-          <div className="hidden md:flex items-center gap-3 text-[11px] font-mono text-muted">
+          <div className="hidden md:flex items-center gap-3 text-[11px] font-mono text-muted flex-wrap">
             <Calendar className="w-3.5 h-3.5 text-sky shrink-0" />
             {PHASE_META.map((ph) => (
               <span key={ph.key} className="inline-flex items-center gap-1.5">
@@ -480,6 +480,10 @@ export const TrendChart: React.FC = () => {
                 <span>{ph.label}</span>
               </span>
             ))}
+            <span className="inline-flex items-center gap-1.5 pl-2 border-l border-hairline">
+              <span className="w-3.5 border-t border-dashed border-[#5b6670]" />
+              <span>Neutral Baseline (50.00)</span>
+            </span>
           </div>
         </div>
       </div>
@@ -608,17 +612,11 @@ export const TrendChart: React.FC = () => {
               ticks={[20, 30, 40, 50, 60, 70, 80, 90, 100]}
             />
 
-            {/* Neutral 50.00 Baseline */}
+            {/* Neutral 50.00 Baseline (label moved outside plot area to header legend) */}
             <ReferenceLine
               y={50}
               stroke="#5b6670"
               strokeDasharray="4 4"
-              label={{
-                value: 'Neutral Baseline (50.00)',
-                position: 'insideBottomLeft',
-                fill: '#98a6b3',
-                fontSize: 11,
-              }}
             />
 
             {/* Subtle Phase Delimiters (No overlapping labels - handled by top header track) */}

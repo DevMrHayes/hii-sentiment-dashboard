@@ -487,6 +487,11 @@ export const DivisionSentimentView: React.FC = () => {
               <span>Inspect Latest</span>
             </button>
 
+            <span className="inline-flex items-center gap-1.5 px-2 py-1 text-[11px] font-mono text-muted rounded bg-surface0 border border-hairline">
+              <span className="w-3 border-t border-dashed border-[#5b6670]" />
+              <span>50.0 Neutral</span>
+            </span>
+
             <span className="px-2.5 py-1 text-xs font-mono tabular-nums font-semibold rounded bg-surface0 border border-hairline text-sky">
               {divisionResult.eventCount} Events
             </span>
@@ -547,7 +552,7 @@ export const DivisionSentimentView: React.FC = () => {
                 <CartesianGrid strokeDasharray="3 3" stroke="#2e353d" vertical={false} />
                 <XAxis dataKey="label" stroke="#98a6b3" tick={{ fill: '#98a6b3', fontSize: 11, fontFamily: 'IBM Plex Mono' }} interval={0} angle={-25} textAnchor="end" height={46} />
                 <YAxis domain={[0, 100]} stroke="#98a6b3" tick={{ fill: '#98a6b3', fontSize: 11, fontFamily: 'IBM Plex Mono' }} />
-                <ReferenceLine y={50} stroke="#5b6670" strokeDasharray="3 3" label={{ value: '50 Neutral', fill: '#98a6b3', fontSize: 11 }} />
+                <ReferenceLine y={50} stroke="#5b6670" strokeDasharray="3 3" />
                 <Tooltip
                   content={({ active, payload }) => {
                     if (!active || !payload || !payload.length) return null;
