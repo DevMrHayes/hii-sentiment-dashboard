@@ -31,7 +31,7 @@ const DashboardContent: React.FC = () => {
     activeTab === 'research' || activeTab === 'revisions' || activeTab === 'export';
 
   return (
-    <div className="min-h-screen bg-surface0 text-gray-100 flex flex-col">
+    <div className="min-h-screen bg-surface0 text-gray-100 flex flex-col overflow-x-hidden">
       <HeaderBar />
       <LiveResearchBanner />
 
@@ -167,29 +167,29 @@ const DashboardContent: React.FC = () => {
 
         {activeTab === 'dashboard' && (
           isChartExpanded ? (
-            <div className="space-y-6">
+            <div className="space-y-6 min-w-0">
               {/* Full Width Expanded Presentation Chart */}
-              <div className="w-full">
+              <div className="w-full min-w-0">
                 <TrendChart />
               </div>
 
               {/* High-density grid underneath full-width chart */}
-              <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
-                <div className="lg:col-span-8">
+              <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 min-w-0">
+                <div className="lg:col-span-8 min-w-0">
                   <EventTimeline compact />
                 </div>
-                <div className="lg:col-span-4 order-first lg:order-none">
+                <div className="lg:col-span-4 min-w-0 order-first lg:order-none">
                   <ScoreRail />
                 </div>
               </div>
             </div>
           ) : (
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
-              <div className="lg:col-span-8 space-y-5">
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 min-w-0">
+              <div className="lg:col-span-8 min-w-0 space-y-5">
                 <TrendChart />
                 <EventTimeline compact />
               </div>
-              <div className="lg:col-span-4 order-first lg:order-none">
+              <div className="lg:col-span-4 min-w-0 order-first lg:order-none">
                 <ScoreRail />
               </div>
             </div>

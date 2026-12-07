@@ -39,8 +39,10 @@ import { ALL_AUDIENCES, AUDIENCE_LABELS, type AudienceId, type ImpactEvent } fro
 import { formatSourceLabel, safeExternalHref } from './EventTimeline';
 import {
   SentimentHoverTooltip,
+  MobilePeriodDockedStrip,
   PeriodBreakdownModal,
   buildSourceMixFromEvents,
+  useIsMobile,
   type HoverChartMode,
   type PeriodBreakdownEvent,
   type SourceSlice,
@@ -71,6 +73,8 @@ export const DivisionSentimentView: React.FC = () => {
   const [showSourceGuide, setShowSourceGuide] = useState(false);
   const [hoverMode, setHoverMode] = useState<HoverChartMode>('scores');
   const [inspectedPeriodId, setInspectedPeriodId] = useState<string | null>(null);
+  const [mobileDivActiveId, setMobileDivActiveId] = useState<string | null>(null);
+  const isMobile = useIsMobile();
   const divChartScrollRef = useRef<HTMLDivElement>(null);
   const hoveredDivIdRef = useRef<string | null>(null);
   const lastDivClickRef = useRef<{ id: string; time: number } | null>(null);
@@ -534,10 +538,17 @@ export const DivisionSentimentView: React.FC = () => {
               <LineChart
                 data={chartData}
                 margin={{ top: 10, right: 20, left: -10, bottom: 0 }}
+                onMouseMove={(stateObj) => {
+                  if (isMobile && stateObj?.activeLabel) {
+                    const m = chartData.find((d) => d.label === stateObj.activeLabel);
+                    if (m) setMobileDivActiveId((prev) => (prev === m.periodId ? prev : m.periodId));
+                  }
+                }}
                 onClick={(stateObj) => {
                   if (stateObj && stateObj.activeLabel) {
                     const match = chartData.find((d) => d.label === stateObj.activeLabel);
                     if (match) {
+                      setMobileDivActiveId(match.periodId);
                       const now = Date.now();
                       if (lastDivClickRef.current && lastDivClickRef.current.id === match.periodId && now - lastDivClickRef.current.time < 400) {
                         setInspectedPeriodId(match.periodId);
@@ -555,7 +566,7 @@ export const DivisionSentimentView: React.FC = () => {
                 <ReferenceLine y={50} stroke="#5b6670" strokeDasharray="3 3" />
                 <Tooltip
                   content={({ active, payload }) => {
-                    if (!active || !payload || !payload.length) return null;
+                    if (isMobile || !active || !payload || !payload.length) return null;
                     const d = payload[0]?.payload as (typeof chartData)[number];
                     hoveredDivIdRef.current = d.periodId;
                     return (
@@ -586,6 +597,29 @@ export const DivisionSentimentView: React.FC = () => {
             </ResponsiveContainer>
           </div>
         </div>
+
+        {/* Non-blocking Docked Mobile Period Readout */}
+        {(() => {
+          const md = chartData.find((d) => d.periodId === mobileDivActiveId) ?? chartData[chartData.length - 1];
+          if (!md) return null;
+          return (
+            <MobilePeriodDockedStrip
+              mode={hoverMode}
+              label={`${meta.name} · ${md.label}`}
+              composite={md.composite}
+              scores={{
+                executive: md.executive,
+                congress: md.congress,
+                navy: md.navy,
+                public: md.public,
+              }}
+              sourceMix={md.sourceMix}
+              totalImpactingEvents={md.totalImpactingEvents}
+              subtitle={`${md.totalImpactingEvents} ${meta.name} drivers`}
+              onInspect={() => setInspectedPeriodId(md.periodId)}
+            />
+          );
+        })()}
       </div>
 
       {/* Program Impact Horizontal Diverging Waterfall Table */}

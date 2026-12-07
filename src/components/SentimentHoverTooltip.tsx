@@ -1,6 +1,24 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import { SourceType } from '../engine';
-import { X, Star, BarChart3, PieChart } from 'lucide-react';
+import { X, Star, BarChart3, PieChart, Eye } from 'lucide-react';
+
+export function useIsMobile(breakpointPx = 639): boolean {
+  const [isMobile, setIsMobile] = useState<boolean>(() => {
+    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return false;
+    return window.matchMedia(`(max-width: ${breakpointPx}px)`).matches;
+  });
+
+  useEffect(() => {
+    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return;
+    const mql = window.matchMedia(`(max-width: ${breakpointPx}px)`);
+    const update = () => setIsMobile(mql.matches);
+    update();
+    mql.addEventListener('change', update);
+    return () => mql.removeEventListener('change', update);
+  }, [breakpointPx]);
+
+  return isMobile;
+}
 
 export type HoverChartMode = 'scores' | 'sources';
 
@@ -273,6 +291,104 @@ const DonutSvg: React.FC<{
         {totalCount}
       </text>
     </svg>
+  );
+};
+
+export const MobilePeriodDockedStrip: React.FC<
+  SentimentHoverTooltipProps & { onInspect: () => void }
+> = ({
+  mode,
+  label,
+  isForecast = false,
+  composite,
+  scores,
+  p10,
+  p90,
+  sourceMix,
+  totalImpactingEvents,
+  subtitle,
+  onInspect,
+}) => {
+  const allValues: Record<string, number | undefined> = {
+    composite,
+    executive: scores.executive,
+    congress: scores.congress,
+    navy: scores.navy,
+    public: scores.public,
+  };
+
+  return (
+    <div className="sm:hidden mt-2 p-3 rounded-lg bg-surface0 border border-hairline text-white space-y-2">
+      <div className="flex items-center justify-between gap-2">
+        <div className="min-w-0">
+          <div className="flex items-center gap-1.5">
+            <span className="text-xs font-bold text-white truncate">{label}</span>
+            {isForecast && (
+              <span className="text-[10px] uppercase font-bold px-1.5 py-0.5 rounded bg-passion/20 border border-passion/50 text-passion shrink-0">
+                FCST
+              </span>
+            )}
+          </div>
+          {subtitle && <p className="text-[11px] text-muted truncate">{subtitle}</p>}
+        </div>
+        <button
+          type="button"
+          onClick={onInspect}
+          className="inline-flex items-center gap-1 px-2.5 py-1 rounded bg-surface1 border border-hairline hover:border-sky text-xs font-medium text-sky shrink-0"
+        >
+          <Eye className="w-3.5 h-3.5" />
+          <span>Inspect</span>
+        </button>
+      </div>
+
+      {mode === 'scores' ? (
+        <div className="grid grid-cols-5 gap-1.5 text-center">
+          {AUDIENCE_BARS.map((bar) => {
+            const val = allValues[bar.key];
+            return (
+              <div
+                key={bar.key}
+                className="px-1 py-1 rounded bg-surface1 border border-hairline"
+              >
+                <span className="text-[10px] text-muted block">{bar.shortLabel}</span>
+                <span
+                  className="text-xs font-mono font-bold tabular-nums block"
+                  style={{ color: bar.color }}
+                >
+                  {val !== undefined ? val.toFixed(1) : '—'}
+                </span>
+              </div>
+            );
+          })}
+        </div>
+      ) : (
+        <div className="flex items-center gap-3">
+          <DonutSvg sourceMix={sourceMix} totalCount={totalImpactingEvents} sizeClass="w-12 h-12" />
+          <div className="flex-1 min-w-0 grid grid-cols-2 gap-x-2 gap-y-1 text-[11px]">
+            {sourceMix.length === 0 ? (
+              <span className="text-muted col-span-2">Decay-only period (no active events)</span>
+            ) : (
+              sourceMix.map((slice) => (
+                <div key={slice.bucket} className="flex items-center justify-between gap-1 min-w-0">
+                  <span className="inline-flex items-center gap-1 truncate text-gray-300">
+                    <span className="w-2 h-2 rounded-full shrink-0" style={{ backgroundColor: slice.color }} />
+                    <span className="truncate">{slice.label.split(' ')[0]}</span>
+                  </span>
+                  <span className="font-mono tabular-nums text-white shrink-0">{slice.pct.toFixed(0)}%</span>
+                </div>
+              ))
+            )}
+          </div>
+        </div>
+      )}
+
+      {isForecast && p10 !== undefined && p90 !== undefined && (
+        <div className="text-[11px] font-mono text-passion flex items-center justify-between pt-1 border-t border-hairline/70">
+          <span>80% Confidence Band</span>
+          <span className="tabular-nums">[{p10.toFixed(1)}–{p90.toFixed(1)}]</span>
+        </div>
+      )}
+    </div>
   );
 };
 

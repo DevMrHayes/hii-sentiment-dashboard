@@ -31,8 +31,10 @@ import { useDashboard } from '../context/DashboardContext';
 import { ALL_AUDIENCES, AUDIENCE_LABELS, baseBps, bpsToDisplay, type AudienceId, type ImpactEvent } from '../engine';
 import {
   SentimentHoverTooltip,
+  MobilePeriodDockedStrip,
   PeriodBreakdownModal,
   buildSourceMixFromEvents,
+  useIsMobile,
   type HoverChartMode,
   type PeriodBreakdownEvent,
   type SourceSlice,
@@ -121,6 +123,8 @@ export const TrendChart: React.FC = () => {
   const [pinSearch, setPinSearch] = useState('');
   const [hoverMode, setHoverMode] = useState<HoverChartMode>('scores');
   const [inspectedPeriodId, setInspectedPeriodId] = useState<string | null>(null);
+  const [mobileActiveId, setMobileActiveId] = useState<string | null>(null);
+  const isMobile = useIsMobile();
   const chartScrollRef = useRef<HTMLDivElement>(null);
   const hoveredIdRef = useRef<string | null>(null);
   const lastClickRef = useRef<{ id: string; time: number } | null>(null);
@@ -579,10 +583,16 @@ export const TrendChart: React.FC = () => {
           <ComposedChart
             data={data}
             margin={{ top: 24, right: 24, left: 4, bottom: 12 }}
+            onMouseMove={(stateObj) => {
+              if (isMobile && stateObj?.activeLabel) {
+                setMobileActiveId((prev) => (prev === stateObj.activeLabel ? prev : String(stateObj.activeLabel)));
+              }
+            }}
             onClick={(stateObj) => {
               if (stateObj && stateObj.activeLabel) {
                 const match = data.find((d) => d.id === stateObj.activeLabel);
                 if (match) {
+                  setMobileActiveId(match.id);
                   if (!match.isForecast) setSelectedPeriodId(match.id);
                   const now = Date.now();
                   if (lastClickRef.current && lastClickRef.current.id === match.id && now - lastClickRef.current.time < 400) {
@@ -664,7 +674,7 @@ export const TrendChart: React.FC = () => {
 
             <Tooltip
               content={({ active, payload }) => {
-                if (!active || !payload || !payload.length) return null;
+                if (isMobile || !active || !payload || !payload.length) return null;
                 const d = payload[0]?.payload as ChartDatum;
                 hoveredIdRef.current = d.id;
                 return (
@@ -845,6 +855,35 @@ export const TrendChart: React.FC = () => {
         </ResponsiveContainer>
         </div>
       </div>
+
+      {/* Non-blocking Docked Mobile Period Readout (replaces floating overlay on < 640px) */}
+      {(() => {
+        const md =
+          data.find((d) => d.id === mobileActiveId) ??
+          data.find((d) => d.id === selectedPeriodId) ??
+          data[data.length - 1];
+        if (!md) return null;
+        return (
+          <MobilePeriodDockedStrip
+            mode={hoverMode}
+            label={md.label}
+            isForecast={md.isForecast}
+            composite={md.isForecast ? md.forecastEv : md.composite}
+            scores={{
+              executive: md.isForecast ? md.forecastExecEv : md.executive,
+              congress: md.isForecast ? md.forecastCongEv : md.congress,
+              navy: md.isForecast ? md.forecastNavyEv : md.navy,
+              public: md.isForecast ? md.forecastPublicEv : md.public,
+            }}
+            p10={md.forecastP10}
+            p90={md.forecastP90}
+            sourceMix={md.sourceMix}
+            totalImpactingEvents={md.totalImpactingEvents}
+            subtitle={md.tooltipSubtitle}
+            onInspect={() => setInspectedPeriodId(md.id)}
+          />
+        );
+      })()}
 
       {/* Executive Pinned Milestones Deck (Accessible semantic <button> + sibling unpin control) */}
       {orderedPinnedList.length > 0 && (
